@@ -1,0 +1,49 @@
+# 本包的声明（协议 12.3）。从模板实例化时：short、cli、env_prefix、db_file、repo 换成本包的（docs/instantiation.md）。
+# 检查：make verify-protocol（协议 contract_check 的 P1–P12）。
+
+[skill_pack]
+name = "amazon-consult"
+cli = "amazon-consult"
+env_prefix = "AMAZON_CONSULT"
+db_file = "amazon-consult.db"
+
+# kind / short 先在协议 contracts/packs.yaml 登记（开 MR 给协议仓）。provides / accepts 只列有流程步骤用的合约，
+# 改清单先改协议里合约的 x-producer / x-consumers（P4、P5）。accepts 写在一行上：tests 的协议种子用例按一行改它。
+[format]
+rulings = ["docs/decisions"]
+lanes = ["客户", "Agent", "能力", "Amazon"]
+
+[contracts]
+kind = "role"
+short = "amazon-consult"
+provides = ["amazon.advice/1", "client.facts/1"]
+accepts = ["amazon.ads/1", "amazon.fees/1", "amazon.search_terms/1", "catalog/1", "client.facts/1", "competitor.asins/1", "shop.orders/1"]
+uses = ["amazon-api", "amazon-market", "amazon-store"]
+
+# 随本包一起装的能力：发版时按 tag 取来放进 caps/，主机不用另装。升能力就改这里的 tag，再发一版本包。
+[bundle]
+amazon-api = { repo = "ug/capabilities/channel/amazon-api", tag = "v0.2.1" }
+amazon-market = { repo = "ug/capabilities/amazon-market", tag = "v0.1.4" }
+amazon-store = { repo = "ug/capabilities/amazon-store", tag = "v0.1.5" }
+
+# 核心算法不在包里（规范 P3）：由 ug/base/mcp-server 的 amazon 模块算，每次联网去问，用这台安装自己的钥匙（R44）；包里只留流程、裁决、业务规则和接线。
+[core]
+mode = "remote"
+modules = ["amazon"]
+
+[feedback]
+repo = "https://github.com/openmaxai/ug-amazon-consult"
+
+# 发版：vX.Y.Z tag 的流水线只发到 openmaxai（GitHub App 换短期令牌；仓由那边先建好）。三个变量是组 CI 变量的名字，不是值（规范 S6）。
+# repo 必须和 host.json 的 install_name 一样。
+[publish.app]
+org = "openmaxai"
+repo = "ug-amazon-consult"
+id_var = "UG_GH_APP_ID"
+installation_var = "UG_GH_APP_INSTALLATION_ID"
+key_var = "UG_GH_APP_PRIVATE_KEY"
+
+# 发什么：引擎固定的基础集（SKILL.md、host.json、CHANGELOG.md、scripts/ 等）之外，运行时要读的写在这里，没写的不发。
+# README.md 运行时不读，是 GitHub 上的首页（规范 L3）。
+[release]
+ship = ["README.md", "facts.yaml", "machine/", "params/", "processes/", "schemas/"]

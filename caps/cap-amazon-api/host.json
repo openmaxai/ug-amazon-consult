@@ -1,0 +1,37 @@
+{
+  "format": "agent-flow.host/1",
+  "engine": "0.10.0",
+  "install_name": "cap-amazon-api",
+  "short": "amazon-api",
+  "kind": "capability",
+  "version": "0.2.1",
+  "card": {
+    "needs": [
+      "要接的站点已有亚马逊广告账户，并在主机上设好三个密钥；平台的 Amazon Ads 应用补齐缺的读取之后，改为在平台「连接」页面授权给这个 Agent"
+    ],
+    "not": [
+      "只读，不改广告账户；改广告归 cap-amazon-ads-write",
+      "不判断该不该动、动多少钱，那是岗位的事",
+      "不读订单、库存和商品目录"
+    ]
+  },
+  "cli": {
+    "bin": "openmax-amazon-api",
+    "entry": "scripts/amazon-api.py",
+    "doctor": ["doctor", "--json"]
+  },
+  "data": {"env": "AMAZONAPI_DATA_DIR", "exchange": "UG_HUB_DIR"},
+  "verbs": [
+    {"name": "pull", "means": "读广告账户：现在的结构、按天的报表、89 天内的改动历史，存进本包的数据目录。报表没生成完会让你过一会儿再跑同一条", "writes": false},
+    {"name": "export", "means": "把上次读到的交出一份合约文件到交换目录（或 --out）", "writes": false, "contracts": ["amazon.ads/1"]},
+    {"name": "doctor", "means": "自检；加 --account 核对连接能读到账户（只读）", "writes": false}
+  ],
+  "connections": [
+    {"env": "AMAZONAPI_CLIENT_ID", "kind": "secret", "means": "备用：亚马逊广告 API 应用的 client id。三个密钥都不设就走平台连接器，要设就三个一起设", "required": false},
+    {"env": "AMAZONAPI_CLIENT_SECRET", "kind": "secret", "means": "备用：同一个应用的 client secret", "required": false},
+    {"env": "AMAZONAPI_REFRESH_TOKEN", "kind": "secret", "means": "备用：客户授权后得到的 refresh token，只用来读广告账户", "required": false},
+    {"env": "AMAZONAPI_APP", "kind": "connector", "means": "平台上 Amazon Ads 应用的 slug；不填就用 amazon_ads。要先在平台「连接」页面建好连接并授权给这个 Agent，只留一条。", "required": false},
+    {"env": "AMAZONAPI_PROFILE", "kind": "setting", "means": "要读的广告账户（profile）的编号，一个站点一个", "required": true},
+    {"env": "AMAZONAPI_REGION", "kind": "setting", "means": "用三个密钥时账户所在的区：na（美洲，默认）、eu（欧洲、中东、印度）、fe（日本、澳洲、新加坡）", "required": false}
+  ]
+}

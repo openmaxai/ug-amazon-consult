@@ -1,0 +1,37 @@
+{
+  "format": "agent-flow.host/1",
+  "engine": "0.10.0",
+  "install_name": "cap-amazon-market",
+  "short": "amazon-market",
+  "kind": "capability",
+  "version": "0.1.4",
+  "cli": {
+    "bin": "openmax-amazon-market",
+    "entry": "scripts/amazon-market.py",
+    "doctor": ["doctor", "--json"]
+  },
+  "data": {"env": "AMAZON_MARKET_DATA_DIR", "exchange": "UG_HUB_DIR"},
+  "verbs": [
+    {"name": "pull", "means": "读亚马逊前台的市场数据：竞品候选、搜索词、每日价格和排名（现在的数据源是第三方估算 SellerSprite）。不加 --apply 只报要调用几次，真读要 --cap；调用用掉账号的额度", "writes": false},
+    {"name": "export", "means": "交出亚马逊候选竞品（competitor.asins/1，一个市场一份，只读本包已存的答复）到交换目录（或 --out）", "writes": false,
+     "contracts": ["competitor.asins/1"]},
+    {"name": "doctor", "means": "自检", "writes": false}
+  ],
+  "card": {
+    "needs": [
+      "读新数据要有平台上授权给这个 Agent 的 SellerSprite 连接，或者运维在主机上配的 key；都没有就请客户或负责人在平台授权",
+      "读 SellerSprite 要给这次最多调用几次（--cap）；没给就拒绝，什么都不发",
+      "导出之前要先读过：至少一个自家商品用 asin_competitor 或 traffic_keyword 问过，或用 competitor_lookup 读过再点名"
+    ],
+    "not": [
+      "只读公开的市场数据：不登录卖家后台，不读广告账户，不写任何外部系统，只写本包自己的数据目录",
+      "不决定谁是对手：给出的是候选和依据",
+      "第三方估算不当作亚马逊自己的数",
+      "当天读过的同一项不再读"
+    ]
+  },
+  "connections": [
+    {"env": "AMAZON_MARKET_SELLERSPRITE_KEY", "kind": "secret", "means": "SellerSprite（卖家精灵）的 secret key（读亚马逊竞品、搜索词的第三方估算）；备用，配了就先用它；不配就走平台连接器。两样都没有就不能读新的，已经读过的仍可导出", "required": false},
+    {"env": "AMAZON_MARKET_SELLERSPRITE_APP", "kind": "connector", "means": "平台上 SellerSprite 应用的 slug；不填就用 sellersprite。要先在平台「连接」页面建好连接、填 SellerSprite 的 key 并授权给这个 Agent，只留一条", "required": false}
+  ]
+}

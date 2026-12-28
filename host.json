@@ -1,0 +1,211 @@
+{
+  "format": "agent-flow.host/1",
+  "engine": "0.8.0",
+  "install_name": "ug-amazon-consult",
+  "short": "amazon-consult",
+  "kind": "role",
+  "version": "0.2.0",
+  "cli": {
+    "bin": "openmax-amazon-consult",
+    "entry": "scripts/run.py",
+    "doctor": [
+      "doctor",
+      "--json"
+    ]
+  },
+  "data": {
+    "env": "AMAZON_CONSULT_DATA_DIR",
+    "exchange": "UG_HUB_DIR"
+  },
+  "verbs": [
+    {
+      "name": "start",
+      "means": "Open one run of a process by hand: start <process> <marketplace> [--day YYYY-MM-DD].",
+      "writes": true
+    },
+    {
+      "name": "wake",
+      "means": "Carry every run on and open the day's next one for each marketplace; the hourly task runs it.",
+      "writes": true
+    },
+    {
+      "name": "asks",
+      "means": "What is waiting for an answer.",
+      "writes": false
+    },
+    {
+      "name": "answer",
+      "means": "Give the client's answer to a question: answer <code> --by client --data '{\"text\": \"...\"}'.",
+      "writes": true
+    },
+    {
+      "name": "settle",
+      "means": "Decide a run that stopped: settle <code> done|failed|retry.",
+      "writes": true
+    },
+    {
+      "name": "submit",
+      "means": "Hand in a step the agent did itself.",
+      "writes": true
+    },
+    {
+      "name": "stop",
+      "means": "The client says stop: no more readings or advice for this marketplace until resume. stop <marketplace> --by <who>.",
+      "writes": true
+    },
+    {
+      "name": "resume",
+      "means": "The client lifts the stop, never anyone else: taken only once the client wrote `#恢复 <marketplace>` in their own chat. resume <marketplace> --by client.",
+      "writes": true
+    },
+    {
+      "name": "amend",
+      "means": "The client wants something different on the page of an opening marketplace: amend <marketplace> --file <JSON of the fields>; a new page goes to the client.",
+      "writes": true
+    },
+    {
+      "name": "decline",
+      "means": "The client will not do some lines of a list of advice, so they are not proposed again: decline <marketplace> <number>... --day <the date the message gives with 不做> --by client, taken only once the client wrote `#不做 <date> <numbers>` in their own chat (with several marketplaces the marketplace before the date).",
+      "writes": true
+    },
+    {
+      "name": "doctor",
+      "means": "Self-check: the pack is installed and answers.",
+      "writes": false
+    }
+  ],
+  "recipients": [
+    {
+      "word": "operator",
+      "means": "Who installed this and sees to it that it runs: told when a reading does not work, and decides a run that stopped.",
+      "settles": true
+    },
+    {
+      "word": "client",
+      "means": "The client's side: gets the alerts and the advice, and answers the questions.",
+      "lanes": [
+        "客户"
+      ]
+    },
+    {
+      "word": "agent",
+      "means": "The agent on this host: does the steps that are its own, the proposal for the client's page of an opening and the scores of the competitors found."
+    }
+  ],
+  "processes": [
+    {
+      "id": "p1",
+      "file": "processes/1-onboarding.bpmn",
+      "start": "request",
+      "object": "marketplace",
+      "data": {
+        "reads": [
+          "amazon.ads/1",
+          "amazon.fees/1",
+          "catalog/1",
+          "shop.orders/1"
+        ],
+        "produces": [
+          "client.facts/1"
+        ]
+      }
+    },
+    {
+      "id": "p2",
+      "file": "processes/2-stock-listing.bpmn",
+      "start": "request",
+      "object": "marketplace",
+      "data": {
+        "reads": [
+          "catalog/1",
+          "shop.orders/1",
+          "amazon.ads/1",
+          "competitor.asins/1"
+        ],
+        "produces": []
+      }
+    },
+    {
+      "id": "p3",
+      "file": "processes/3-daily-advice.bpmn",
+      "start": "request",
+      "object": "marketplace",
+      "data": {
+        "reads": [
+          "amazon.ads/1",
+          "catalog/1",
+          "shop.orders/1"
+        ],
+        "produces": [
+          "amazon.advice/1"
+        ]
+      }
+    },
+    {
+      "id": "p4",
+      "file": "processes/4-weekly-review.bpmn",
+      "start": "request",
+      "object": "marketplace",
+      "data": {
+        "reads": [
+          "amazon.ads/1",
+          "catalog/1",
+          "shop.orders/1",
+          "competitor.asins/1"
+        ],
+        "produces": [
+          "amazon.advice/1"
+        ]
+      }
+    },
+    {
+      "id": "p5",
+      "file": "processes/5-competitors.bpmn",
+      "start": "request",
+      "object": "marketplace",
+      "data": {
+        "reads": [
+          "amazon.ads/1",
+          "catalog/1",
+          "shop.orders/1",
+          "competitor.asins/1",
+          "amazon.search_terms/1"
+        ],
+        "produces": [
+          "amazon.advice/1"
+        ]
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "name": "wake",
+      "cron": "7 * * * *",
+      "run": [
+        "wake"
+      ],
+      "requires": [],
+      "notify": [
+        "operator"
+      ],
+      "writes": true,
+      "miss_threshold": 1800,
+      "expect_within": 7200,
+      "timeout_minutes": 30
+    }
+  ],
+  "connections": [
+    {
+      "env": "UG_MCP_KEY_AMAZON_CONSULT",
+      "kind": "secret",
+      "means": "This install's own key to the service that does the calculations; without it no process gets past its first calculation. Ask whoever gave you this pack, never copy it from another host.",
+      "required": true
+    },
+    {
+      "env": "AMAZON_CONSULT_COMPETITOR_CALLS",
+      "kind": "setting",
+      "means": "How many calls to the competitor data provider a marketplace may make in a month (a whole number; 0 turns the search off; 110 when not set).",
+      "required": false
+    }
+  ]
+}

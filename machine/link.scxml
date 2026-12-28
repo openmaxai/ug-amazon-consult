@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scxml xmlns="http://www.w3.org/2005/07/scxml" xmlns:ug="https://git.coco.xyz/ug/ns/ug/1" version="1.0" datamodel="ecmascript" name="link" initial="link.prelaunch" ug:of="region">
+  <!-- 一个链接的生命周期阶段；客户确认才换。门槛在代码批次落成决策表 -->
+  <ug:region region="link" subject="link" reader="read" zh="链接阶段"/>
+  <!-- 上架前期：不投广告 -->
+  <state id="link.prelaunch" ug:n="1">
+    <transition event="advance_confirmed" target="link.launch" ug:id="link.prelaunch.advance_confirmed"/>
+  </state>
+  <!-- 上新期：广告能不能成单 -->
+  <state id="link.launch" ug:n="2">
+    <transition event="advance_confirmed" target="link.profit" ug:id="link.launch.advance_confirmed"/>
+    <transition event="rollback_confirmed" target="link.prelaunch" ug:id="link.launch.rollback_confirmed"/>
+  </state>
+  <!-- 盈利验证期：核心词能不能赚钱 -->
+  <state id="link.profit" ug:n="3">
+    <transition event="advance_confirmed" target="link.scale" ug:id="link.profit.advance_confirmed"/>
+    <transition event="rollback_confirmed" target="link.launch" ug:id="link.profit.rollback_confirmed"/>
+  </state>
+  <!-- 放量期：探毛利天花板 -->
+  <state id="link.scale" ug:n="4">
+    <transition event="advance_confirmed" target="link.mature" ug:id="link.scale.advance_confirmed"/>
+    <transition event="rollback_confirmed" target="link.profit" ug:id="link.scale.rollback_confirmed"/>
+  </state>
+  <!-- 成熟期：吃稳定收益 -->
+  <state id="link.mature" ug:n="5">
+    <transition event="advance_confirmed" target="link.decline" ug:id="link.mature.advance_confirmed"/>
+    <transition event="rollback_confirmed" target="link.scale" ug:id="link.mature.rollback_confirmed"/>
+  </state>
+  <!-- 衰退期：停止探索，清库存 -->
+  <state id="link.decline" ug:n="6">
+    <transition event="rollback_confirmed" target="link.mature" ug:id="link.decline.rollback_confirmed"/>
+  </state>
+</scxml>

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "amazon_consult.daily_run/1",
+  "description": "流程 3、4 里网关读的字段。",
+  "type": "object",
+  "properties": {
+    "data_fresh": {
+      "type": "boolean",
+      "description": "广告和订单数据都够新，可以出新建议（p3_B1 给，p3_B2 读）。"
+    },
+    "stage_due": {
+      "type": "boolean",
+      "description": "这周有链接到了该换阶段的时候（p4_C13 给，p4_C13 后的分支读）。"
+    }
+  }
+}

@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:ug="https://git.coco.xyz/ug/ns/ug/1"
+             id="p3_defs"
+             targetNamespace="https://git.coco.xyz/ug/ns/ug/1">
+
+  <process id="p3" name="每日广告建议" isExecutable="true">
+    <documentation>每天按每个链接的保本线和月上限看一遍预算、竞价、否词和加词，给客户一张照着就能改的建议清单。
+结果：客户每天花几分钟就知道最该改哪几处、改成多少、为什么；广告费少花在不出单和亏本的词上，不超月上限。改不改由客户决定，本岗位不写广告账户。
+指标：主：广告花费里落在亏本和零单搜索词上的比例，按周看，对比接入时的起点。次：建议被客户采纳的比例；当月超上限次数，目标 0。</documentation>
+    <extensionElements>
+      <ug:status value="approved" by="达太" date="2026-12-23"/>
+    </extensionElements>
+
+    <ioSpecification id="p3_io">
+      <dataInput id="p3_pin1" name="客户确认的事实"/>
+      <dataInput id="p3_pin2" name="链接阶段"/>
+      <dataInput id="p3_pin3" name="库存引起的建议"/>
+      <dataInput id="p3_pin4" name="竞品投放方案"/>
+      <dataOutput id="p3_pout1" name="建议和采纳记录"/>
+      <inputSet id="p3_pis"><dataInputRefs>p3_pin1</dataInputRefs><dataInputRefs>p3_pin2</dataInputRefs><dataInputRefs>p3_pin3</dataInputRefs><dataInputRefs>p3_pin4</dataInputRefs></inputSet>
+      <outputSet id="p3_pos"><dataOutputRefs>p3_pout1</dataOutputRefs></outputSet>
+    </ioSpecification>
+
+    <laneSet id="p3_lanes">
+      <lane id="p3_lane_1" name="能力 amazon-api">
+        <flowNodeRef>p3_B1</flowNodeRef>
+      </lane>
+      <lane id="p3_lane_2" name="岗位 amazon-consult">
+        <flowNodeRef>p3_B2</flowNodeRef>
+        <flowNodeRef>p3_B3</flowNodeRef>
+        <flowNodeRef>p3_B13</flowNodeRef>
+        <flowNodeRef>p3_C2</flowNodeRef>
+        <flowNodeRef>p3_C4</flowNodeRef>
+        <flowNodeRef>p3_B4</flowNodeRef>
+        <flowNodeRef>p3_B5</flowNodeRef>
+        <flowNodeRef>p3_B6</flowNodeRef>
+        <flowNodeRef>p3_B7</flowNodeRef>
+        <flowNodeRef>p3_B8</flowNodeRef>
+        <flowNodeRef>p3_B9</flowNodeRef>
+      </lane>
+    </laneSet>
+
+    <startEvent id="p3_start" name="当天的库存看完了"><conditionalEventDefinition id="p3_start_def"><condition>当天的库存看完了</condition></conditionalEventDefinition></startEvent>
+
+    <serviceTask id="p3_B1" name="拉广告数据和改动历史">
+      <documentation>结果：当天的判断建立在够新的数据上；改动历史里能看到客户在后台改了什么
+指标：数据晚到的天数</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R38"/>
+        <ug:capability ref="amazon-api" contract="amazon.ads@1"/>
+        <ug:capability ref="amazon-store" contract="catalog@1"/>
+        <ug:capability ref="amazon-store" contract="shop.orders@1"/>
+      </extensionElements>
+      <ioSpecification id="p3_B1_io">
+        <dataInput id="p3_B1_in" name="广告账户"/>
+        <dataOutput id="p3_B1_out" name="当天数据和新鲜度"/>
+        <inputSet id="p3_B1_is"><dataInputRefs>p3_B1_in</dataInputRefs></inputSet>
+        <outputSet id="p3_B1_os"><dataOutputRefs>p3_B1_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <exclusiveGateway id="p3_B2" default="p3_f04" name="广告数据够新吗"/>
+
+    <task id="p3_B3" name="告诉客户哪类数据过期">
+      <documentation>结果：不在旧数据上出主意；广告数据过期的那天只留库存引起的收紧和暂停，别的建议不出
+指标：过期天数</documentation>
+      <extensionElements>
+        <ug:node ref="account.stale"/>
+        <ug:ruling ref="R35"/>
+      </extensionElements>
+      <ioSpecification id="p3_B3_io">
+        <dataInput id="p3_B3_in" name="新鲜度"/>
+        <dataOutput id="p3_B3_out" name="过期说明"/>
+        <inputSet id="p3_B3_is"><dataInputRefs>p3_B3_in</dataInputRefs></inputSet>
+        <outputSet id="p3_B3_os"><dataOutputRefs>p3_B3_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </task>
+
+    <serviceTask id="p3_B13" name="看建议采纳了没、有没有用">
+      <documentation>结果：每日清单、周总结和竞品方案里的建议都对：从账户改动历史和当前设置里认出客户照做了哪几条；做了的看效果，变差的建议改回去；没做的留着，数据变了不再成立就撤掉；客户说了不做的不再提
+指标：采纳比例；采纳后变好、没变、变差的各占多少</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R19"/>
+        <ug:ruling ref="R39"/>
+      </extensionElements>
+      <ioSpecification id="p3_B13_io">
+        <dataInput id="p3_B13_in" name="以前的建议、账户改动历史"/>
+        <dataOutput id="p3_B13_out" name="采纳和效果"/>
+        <inputSet id="p3_B13_is"><dataInputRefs>p3_B13_in</dataInputRefs></inputSet>
+        <outputSet id="p3_B13_os"><dataOutputRefs>p3_B13_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <serviceTask id="p3_C2" name="算本月已花和月底预测">
+      <documentation>结果：超支在发生前就看得到
+指标：预测和月底实花的差距</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R26"/>
+        <ug:ruling ref="R33"/>
+      </extensionElements>
+      <ioSpecification id="p3_C2_io">
+        <dataInput id="p3_C2_in" name="广告花费、月上限"/>
+        <dataOutput id="p3_C2_out" name="预算状态"/>
+        <inputSet id="p3_C2_is"><dataInputRefs>p3_C2_in</dataInputRefs></inputSet>
+        <outputSet id="p3_C2_os"><dataOutputRefs>p3_C2_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <serviceTask id="p3_C4" name="出加预算和减预算建议">
+      <documentation>结果：会超上限就从最不赚的链接开始减；有余地就给花满又赚钱的活动加
+指标：当月超上限次数；加过预算的活动是否仍在保本线内</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R26"/>
+        <ug:ruling ref="R28"/>
+        <ug:ruling ref="R29"/>
+      </extensionElements>
+      <ioSpecification id="p3_C4_io">
+        <dataInput id="p3_C4_in" name="预算状态、各活动盈亏和预算使用率"/>
+        <dataOutput id="p3_C4_out" name="预算建议"/>
+        <inputSet id="p3_C4_is"><dataInputRefs>p3_C4_in</dataInputRefs></inputSet>
+        <outputSet id="p3_C4_os"><dataOutputRefs>p3_C4_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <serviceTask id="p3_B4" name="给投放和搜索词分档">
+      <documentation>结果：分清该动的和还要再看的
+指标：被判「还在学习」的花费占比</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R5"/>
+        <ug:ruling ref="R26"/>
+      </extensionElements>
+      <ioSpecification id="p3_B4_io">
+        <dataInput id="p3_B4_in" name="当天数据、保本线"/>
+        <dataOutput id="p3_B4_out" name="分档结果"/>
+        <inputSet id="p3_B4_is"><dataInputRefs>p3_B4_in</dataInputRefs></inputSet>
+        <outputSet id="p3_B4_os"><dataOutputRefs>p3_B4_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <serviceTask id="p3_B5" name="出竞价建议">
+      <documentation>结果：出过单但亏本的投放回到保本，不一次砍过头
+指标：改过竞价的投放在观察期后的广告占比对比改前</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R6"/>
+        <ug:ruling ref="R7"/>
+        <ug:ruling ref="R8"/>
+        <ug:ruling ref="R15"/>
+        <ug:ruling ref="R16"/>
+        <ug:ruling ref="R19"/>
+        <ug:ruling ref="R26"/>
+      </extensionElements>
+      <ioSpecification id="p3_B5_io">
+        <dataInput id="p3_B5_in" name="分档结果、改动历史"/>
+        <dataOutput id="p3_B5_out" name="竞价建议"/>
+        <inputSet id="p3_B5_is"><dataInputRefs>p3_B5_in</dataInputRefs></inputSet>
+        <outputSet id="p3_B5_os"><dataOutputRefs>p3_B5_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <serviceTask id="p3_B6" name="出否定词建议">
+      <documentation>结果：点够了还不出单的词不再花钱，能卖的词不误伤
+指标：零单花费占比；被否后又要放开的词数</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R17"/>
+        <ug:ruling ref="R18"/>
+        <ug:ruling ref="R22"/>
+        <ug:ruling ref="R26"/>
+      </extensionElements>
+      <ioSpecification id="p3_B6_io">
+        <dataInput id="p3_B6_in" name="分档结果、链接聚类"/>
+        <dataOutput id="p3_B6_out" name="否词建议"/>
+        <inputSet id="p3_B6_is"><dataInputRefs>p3_B6_in</dataInputRefs></inputSet>
+        <outputSet id="p3_B6_os"><dataOutputRefs>p3_B6_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <serviceTask id="p3_B7" name="出加词和搬家建议">
+      <documentation>结果：效果预算只花在证明过能卖的投放上
+指标：效果活动里的花费占比和它的广告占比</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R3"/>
+        <ug:ruling ref="R4"/>
+        <ug:ruling ref="R26"/>
+      </extensionElements>
+      <ioSpecification id="p3_B7_io">
+        <dataInput id="p3_B7_in" name="分档结果、效果活动"/>
+        <dataOutput id="p3_B7_out" name="加词与搬家建议"/>
+        <inputSet id="p3_B7_is"><dataInputRefs>p3_B7_in</dataInputRefs></inputSet>
+        <outputSet id="p3_B7_os"><dataOutputRefs>p3_B7_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <serviceTask id="p3_B8" name="出广告位建议">
+      <documentation>结果：展示位置上的浪费被指出来
+指标：建议里客户采纳的比例</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R14"/>
+        <ug:ruling ref="R26"/>
+      </extensionElements>
+      <ioSpecification id="p3_B8_io">
+        <dataInput id="p3_B8_in" name="广告位和商品页数据"/>
+        <dataOutput id="p3_B8_out" name="只读建议"/>
+        <inputSet id="p3_B8_is"><dataInputRefs>p3_B8_in</dataInputRefs></inputSet>
+        <outputSet id="p3_B8_os"><dataOutputRefs>p3_B8_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <task id="p3_B9" name="发当天的建议清单">
+      <documentation>结果：按涉及的钱从多到少排，正文先列最该改的几条，其余附在后面；每条写清哪个活动、从多少改到多少、为什么。只发新的和变了的，竞品方案里提过的不重复列，正在白烧钱的每天提醒；不要动的活动不列；没有要改的就不发
+指标：客户采纳的比例；清单条数</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R20"/>
+        <ug:ruling ref="R39"/>
+      </extensionElements>
+      <ioSpecification id="p3_B9_io">
+        <dataInput id="p3_B9_in" name="各项建议"/>
+        <dataOutput id="p3_B9_out" name="建议清单"/>
+        <inputSet id="p3_B9_is"><dataInputRefs>p3_B9_in</dataInputRefs></inputSet>
+        <outputSet id="p3_B9_os"><dataOutputRefs>p3_B9_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </task>
+
+    <endEvent id="p3_end"/>
+    <sequenceFlow id="p3_f01" sourceRef="p3_start" targetRef="p3_B1"/>
+    <sequenceFlow id="p3_f02" sourceRef="p3_B1" targetRef="p3_B2"/>
+    <sequenceFlow id="p3_f03" sourceRef="p3_B2" targetRef="p3_B13" name="够新"><conditionExpression>data_fresh</conditionExpression></sequenceFlow>
+    <sequenceFlow id="p3_f04" sourceRef="p3_B2" targetRef="p3_B3" name="过期"/>
+    <sequenceFlow id="p3_f05" sourceRef="p3_B3" targetRef="p3_B9"/>
+    <sequenceFlow id="p3_f06" sourceRef="p3_B13" targetRef="p3_C2"/>
+    <sequenceFlow id="p3_f07" sourceRef="p3_C2" targetRef="p3_C4"/>
+    <sequenceFlow id="p3_f08" sourceRef="p3_C4" targetRef="p3_B4"/>
+    <sequenceFlow id="p3_f09" sourceRef="p3_B4" targetRef="p3_B5"/>
+    <sequenceFlow id="p3_f10" sourceRef="p3_B5" targetRef="p3_B6"/>
+    <sequenceFlow id="p3_f11" sourceRef="p3_B6" targetRef="p3_B7"/>
+    <sequenceFlow id="p3_f12" sourceRef="p3_B7" targetRef="p3_B8"/>
+    <sequenceFlow id="p3_f13" sourceRef="p3_B8" targetRef="p3_B9"/>
+    <sequenceFlow id="p3_f14" sourceRef="p3_B9" targetRef="p3_end"/>
+  </process>
+</definitions>

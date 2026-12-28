@@ -1,0 +1,45 @@
+# 本包的声明（协议 12.3）。从模板实例化时：short、cli、env_prefix、db_file、repo 换成本包的（docs/instantiation.md）。
+# 检查：make verify-protocol（协议 contract_check 的 P1–P12）。
+
+[skill_pack]
+name = "cap-amazon-store"
+cli = "amazon-store"
+env_prefix = "AMAZONSTORE"
+db_file = "amazon-store.db"
+
+# kind / short 先在协议 contracts/packs.yaml 登记（开 MR 给协议仓）。provides / accepts 只列有流程步骤用的合约，
+# 改清单先改协议里合约的 x-producer / x-consumers（P4、P5）。accepts 写在一行上：tests 的协议种子用例按一行改它。
+[contracts]
+kind = "capability"
+short = "amazon-store"
+provides = ["amazon.fees/1", "amazon.search_terms/1", "catalog/1", "shop.orders/1"]
+accepts = []
+
+[pull.catalog]
+env = ["AMAZONSTORE_APP", "AMAZONSTORE_CLIENT_ID", "AMAZONSTORE_CLIENT_SECRET", "AMAZONSTORE_REFRESH_TOKEN"]
+
+[pull.orders]
+env = ["AMAZONSTORE_APP", "AMAZONSTORE_CLIENT_ID", "AMAZONSTORE_CLIENT_SECRET", "AMAZONSTORE_REFRESH_TOKEN"]
+
+[pull.fees]
+env = ["AMAZONSTORE_APP", "AMAZONSTORE_CLIENT_ID", "AMAZONSTORE_CLIENT_SECRET", "AMAZONSTORE_REFRESH_TOKEN"]
+
+[pull.terms]
+env = ["AMAZONSTORE_APP", "AMAZONSTORE_CLIENT_ID", "AMAZONSTORE_CLIENT_SECRET", "AMAZONSTORE_REFRESH_TOKEN"]
+
+# 核心算法不在包里（规范 P3）：用 ug/base/mcp-server 的模块时在这里加 [core]（mode、modules），照它的 docs/migrating-a-pack.md。
+
+[feedback]
+inbox = "ug/capabilities/shared/feedback/inbox"
+repo = "https://github.com/zylos-ug/cap-amazon-store"
+
+# 基础清单之外还要发到主机的文件；岗位把本包装进自己的发布包时按它取。
+[release]
+ship = ["README.md", "params/"]
+
+# 发版：vX.Y.Z tag 的流水线由引擎模板 ci/pack-host-release.gitlab-ci.yml 发到 GitHub 的 <org>/<安装名>。
+# token_var 是组 CI 变量的名字，不是值（规范 S6）。
+[publish]
+github = true
+org = "zylos-ug"
+token_var = "ZYLOS_UG_PUBLISH_TOKEN"

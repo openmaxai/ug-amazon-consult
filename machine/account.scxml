@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scxml xmlns="http://www.w3.org/2005/07/scxml" xmlns:ug="https://git.coco.xyz/ug/ns/ug/1" version="1.0" datamodel="ecmascript" name="account" initial="account.connected" ug:of="region">
+  <!-- 一个站点的广告账户：从接上到每天给建议；本岗位只读，不写广告账户 -->
+  <ug:region region="account" subject="account" reader="read" zh="广告账户"/>
+  <!-- 月广告上限没有确认或本月已用完：不建议加花费 -->
+  <ug:gate id="caps.*" gate="caps" reason="*" source="cap" zh="月上限没确认或已用完"/>
+  <!-- 接上了，还读不出数据 -->
+  <state id="account.connected" ug:n="1">
+    <transition event="data_read" target="account.confirming" ug:id="account.connected.data_read"/>
+  </state>
+  <!-- 在向客户问清经营事实和打法 -->
+  <state id="account.confirming" ug:n="2">
+    <transition event="facts_confirmed" target="account.managed" ug:id="account.confirming.facts_confirmed"/>
+  </state>
+  <!-- 每天看数、给建议 -->
+  <state id="account.managed" ug:n="3">
+    <transition event="data_late" target="account.stale" ug:id="account.managed.data_late"/>
+  </state>
+  <!-- 数据过期：告诉客户；只留库存引起的收紧和暂停（R35） -->
+  <state id="account.stale" ug:n="4">
+    <transition event="data_fresh" target="account.managed" ug:id="account.stale.data_fresh"/>
+  </state>
+</scxml>

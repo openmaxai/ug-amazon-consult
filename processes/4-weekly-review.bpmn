@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:ug="https://git.coco.xyz/ug/ns/ug/1"
+             id="p4_defs"
+             targetNamespace="https://git.coco.xyz/ug/ns/ug/1">
+
+  <process id="p4" name="周总结" isExecutable="true">
+    <documentation>每周告诉客户钱花得值不值、上周的建议有没有用、哪个链接该换打法。
+结果：客户每周看得清钱花在哪、带回了什么、下一步是什么；每个链接的打法跟着它的阶段走。
+指标：主：账户扣广告后的毛利，按周看，和前几周比。次：总广告占比相对保本线，按链接按周看。</documentation>
+    <extensionElements>
+      <ug:status value="approved" by="达太" date="2026-12-24"/>
+    </extensionElements>
+
+    <ioSpecification id="p4_io">
+      <dataInput id="p4_pin1" name="客户确认的事实"/>
+      <dataInput id="p4_pin2" name="建议和采纳记录"/>
+      <dataInput id="p4_pin3" name="起点数字"/>
+      <dataOutput id="p4_pout1" name="链接阶段"/>
+      <dataOutput id="p4_pout2" name="建议和采纳记录"/>
+      <inputSet id="p4_pis"><dataInputRefs>p4_pin1</dataInputRefs><dataInputRefs>p4_pin2</dataInputRefs><dataInputRefs>p4_pin3</dataInputRefs></inputSet>
+      <outputSet id="p4_pos"><dataOutputRefs>p4_pout1</dataOutputRefs><dataOutputRefs>p4_pout2</dataOutputRefs></outputSet>
+    </ioSpecification>
+
+    <laneSet id="p4_lanes">
+      <lane id="p4_lane_1" name="岗位 amazon-consult">
+        <flowNodeRef>p4_C6</flowNodeRef>
+        <flowNodeRef>p4_C7</flowNodeRef>
+        <flowNodeRef>p4_C9</flowNodeRef>
+        <flowNodeRef>p4_C13</flowNodeRef>
+      </lane>
+      <lane id="p4_lane_3" name="能力 amazon-market">
+        <flowNodeRef>p4_C14</flowNodeRef>
+      </lane>
+      <lane id="p4_lane_2" name="客户">
+        <flowNodeRef>p4_C8</flowNodeRef>
+      </lane>
+    </laneSet>
+
+    <startEvent id="p4_start" name="每周"><timerEventDefinition id="p4_start_def"><timeCycle>weekly_review_interval</timeCycle></timerEventDefinition></startEvent>
+
+    <serviceTask id="p4_C6" name="按阶段挪动两类预算">
+      <documentation>结果：试新和放大的钱按阶段分；建议写进周总结，由客户自己改
+指标：实际占比和目标的差</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R26"/>
+        <ug:ruling ref="R20"/>
+      </extensionElements>
+      <ioSpecification id="p4_C6_io">
+        <dataInput id="p4_C6_in" name="花费、阶段"/>
+        <dataOutput id="p4_C6_out" name="挪动建议"/>
+        <inputSet id="p4_C6_is"><dataInputRefs>p4_C6_in</dataInputRefs></inputSet>
+        <outputSet id="p4_C6_os"><dataOutputRefs>p4_C6_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <serviceTask id="p4_C14" name="读上新前商品的评分数">
+      <documentation>结果：还没开广告的新品攒了几个评分，每周看得到，不用客户自己去数；没有这种链接的那周不读；没读到就照旧在周总结里请客户说
+指标：读到评分数的上新前链接占比</documentation>
+      <extensionElements>
+        <ug:node ref="link.prelaunch"/>
+        <ug:ruling ref="R41"/>
+        <ug:capability ref="amazon-market" contract="competitor.asins@1"/>
+      </extensionElements>
+      <ioSpecification id="p4_C14_io">
+        <dataInput id="p4_C14_in" name="上新前的链接"/>
+        <dataOutput id="p4_C14_out" name="自家商品的评分数"/>
+        <inputSet id="p4_C14_is"><dataInputRefs>p4_C14_in</dataInputRefs></inputSet>
+        <outputSet id="p4_C14_os"><dataOutputRefs>p4_C14_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <serviceTask id="p4_C7" name="看每个链接够不够换阶段">
+      <documentation>结果：链接该不该换打法有数可看；上新前的看评分数攒够没有
+指标：缺数据判不了的门槛个数</documentation>
+      <extensionElements>
+        <ug:node ref="link.prelaunch"/>
+        <ug:node ref="link.launch"/>
+        <ug:node ref="link.profit"/>
+        <ug:node ref="link.scale"/>
+        <ug:node ref="link.mature"/>
+        <ug:node ref="link.decline"/>
+        <ug:ruling ref="R26"/>
+        <ug:ruling ref="R27"/>
+        <ug:ruling ref="R41"/>
+      </extensionElements>
+      <ioSpecification id="p4_C7_io">
+        <dataInput id="p4_C7_in" name="销售、评分、利润"/>
+        <dataOutput id="p4_C7_out" name="阶段证据"/>
+        <inputSet id="p4_C7_is"><dataInputRefs>p4_C7_in</dataInputRefs></inputSet>
+        <outputSet id="p4_C7_os"><dataOutputRefs>p4_C7_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <task id="p4_C9" name="发周总结">
+      <documentation>结果：客户不用读后台就知道这周怎么样：要不要亲自看一眼、花费、广告占比、毛利、月上限用了多少、谁改了什么、采纳了哪些建议和效果、还没处理的建议、要客户定的；哪项数据没读到要写明；不等客户答复就发
+指标：周总结按时发出的周数；客户回复的问题数</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R38"/>
+        <ug:ruling ref="R33"/>
+      </extensionElements>
+      <ioSpecification id="p4_C9_io">
+        <dataInput id="p4_C9_in" name="本周各项结果"/>
+        <dataOutput id="p4_C9_out" name="周总结"/>
+        <inputSet id="p4_C9_is"><dataInputRefs>p4_C9_in</dataInputRefs></inputSet>
+        <outputSet id="p4_C9_os"><dataOutputRefs>p4_C9_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </task>
+
+    <exclusiveGateway id="p4_C13" default="p4_f06" name="有链接该换阶段吗"/>
+
+    <userTask id="p4_C8" name="客户确认换阶段或维持">
+      <documentation>结果：打法的改变由客户认可
+指标：从提出到确认的天数</documentation>
+      <extensionElements>
+        <ug:node ref="link.prelaunch"/>
+        <ug:node ref="link.launch"/>
+        <ug:node ref="link.profit"/>
+        <ug:node ref="link.scale"/>
+        <ug:node ref="link.mature"/>
+        <ug:node ref="link.decline"/>
+        <ug:fact key="link_stage"/>
+        <ug:pending reason="依据待定"/>
+      </extensionElements>
+      <ioSpecification id="p4_C8_io">
+        <dataInput id="p4_C8_in" name="阶段证据"/>
+        <dataOutput id="p4_C8_out" name="确认过的阶段"/>
+        <inputSet id="p4_C8_is"><dataInputRefs>p4_C8_in</dataInputRefs></inputSet>
+        <outputSet id="p4_C8_os"><dataOutputRefs>p4_C8_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </userTask>
+
+    <endEvent id="p4_end"/>
+    <sequenceFlow id="p4_f01" sourceRef="p4_start" targetRef="p4_C6"/>
+    <sequenceFlow id="p4_f02" sourceRef="p4_C6" targetRef="p4_C14"/>
+    <sequenceFlow id="p4_f08" sourceRef="p4_C14" targetRef="p4_C7"/>
+    <sequenceFlow id="p4_f03" sourceRef="p4_C7" targetRef="p4_C9"/>
+    <sequenceFlow id="p4_f04" sourceRef="p4_C9" targetRef="p4_C13"/>
+    <sequenceFlow id="p4_f05" sourceRef="p4_C13" targetRef="p4_C8" name="有"><conditionExpression>stage_due</conditionExpression></sequenceFlow>
+    <sequenceFlow id="p4_f06" sourceRef="p4_C13" targetRef="p4_end" name="没有"/>
+    <sequenceFlow id="p4_f07" sourceRef="p4_C8" targetRef="p4_end"/>
+  </process>
+</definitions>

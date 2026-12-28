@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "amazon-consult.params-1.schema.json",
+  "$comment": "协议 12.5：本岗位的定时参数。判断用的阈值在 mcp-server 的 amazon 模块，本岗位要改的值登记在服务上，不在包里。",
+  "title": "amazon-consult 定时参数",
+  "x-contract": "amazon-consult.params/1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "expand_interval": {
+      "description": "一个链接多久找一次竞品和新投放（R34）",
+      "type": "string",
+      "pattern": "^P[1-9][0-9]*[DW]$",
+      "default": "P30D",
+      "x-roles": [
+        "amazon-consult"
+      ],
+      "x-where": "new"
+    }
+  }
+}

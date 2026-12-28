@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:ug="https://git.coco.xyz/ug/ns/ug/1"
+             id="p2_defs"
+             targetNamespace="https://git.coco.xyz/ug/ns/ug/1">
+
+  <process id="p2" name="库存与商品提醒" isExecutable="true">
+    <documentation>每天看库存、商品还能不能买、广告花费有没有异常，提醒客户备货，并把该收紧的广告交给当天的建议清单。
+结果：客户提前知道哪个链接快断货、哪个商品买不了却还在花广告费。
+指标：主：花在断货和不可购买商品上的广告费，按周看，目标 0。次：断货天数相对接入前，按月看；异常发生到客户收到提醒的时间。</documentation>
+    <extensionElements>
+      <ug:status value="approved" by="达太" date="2026-12-23"/>
+    </extensionElements>
+
+    <ioSpecification id="p2_io">
+      <dataInput id="p2_pin1" name="客户确认的事实"/>
+      <dataInput id="p2_pin2" name="链接阶段"/>
+      <dataInput id="p2_pin3" name="建议和采纳记录"/>
+      <dataInput id="p2_pin4" name="竞品月销量"/>
+      <dataOutput id="p2_pout1" name="库存引起的建议"/>
+      <inputSet id="p2_pis"><dataInputRefs>p2_pin1</dataInputRefs><dataInputRefs>p2_pin2</dataInputRefs><dataInputRefs>p2_pin3</dataInputRefs><dataInputRefs>p2_pin4</dataInputRefs></inputSet>
+      <outputSet id="p2_pos"><dataOutputRefs>p2_pout1</dataOutputRefs></outputSet>
+    </ioSpecification>
+
+    <laneSet id="p2_lanes">
+      <lane id="p2_lane_1" name="能力 amazon-store">
+        <flowNodeRef>p2_E1</flowNodeRef>
+      </lane>
+      <lane id="p2_lane_2" name="岗位 amazon-consult">
+        <flowNodeRef>p2_E2</flowNodeRef>
+        <flowNodeRef>p2_E4</flowNodeRef>
+        <flowNodeRef>p2_E5</flowNodeRef>
+        <flowNodeRef>p2_E6</flowNodeRef>
+      </lane>
+    </laneSet>
+
+    <startEvent id="p2_start" name="每天"><timerEventDefinition id="p2_start_def"><timeCycle>stock_check_interval</timeCycle></timerEventDefinition></startEvent>
+
+    <serviceTask id="p2_E1" name="读库存、在售、销量和广告花费">
+      <documentation>结果：商品出状况当天就知道；店铺数据由能力 amazon-store 取，广告数据由能力 amazon-api 取
+指标：数据晚到的天数</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R38"/>
+        <ug:capability ref="amazon-store" contract="catalog@1"/>
+        <ug:capability ref="amazon-store" contract="shop.orders@1"/>
+        <ug:capability ref="amazon-api" contract="amazon.ads@1"/>
+      </extensionElements>
+      <ioSpecification id="p2_E1_io">
+        <dataInput id="p2_E1_in" name="卖家后台"/>
+        <dataOutput id="p2_E1_out" name="商品状态"/>
+        <inputSet id="p2_E1_is"><dataInputRefs>p2_E1_in</dataInputRefs></inputSet>
+        <outputSet id="p2_E1_os"><dataOutputRefs>p2_E1_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <serviceTask id="p2_E2" name="算每个链接还能卖几天">
+      <documentation>结果：缺货风险提前看到
+指标：预测售罄日和实际的差</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:pending reason="依据待定"/>
+      </extensionElements>
+      <ioSpecification id="p2_E2_io">
+        <dataInput id="p2_E2_in" name="库存、销量、确认过的备货事实"/>
+        <dataOutput id="p2_E2_out" name="可售天数"/>
+        <inputSet id="p2_E2_is"><dataInputRefs>p2_E2_in</dataInputRefs></inputSet>
+        <outputSet id="p2_E2_os"><dataOutputRefs>p2_E2_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <serviceTask id="p2_E4" name="出收紧、暂停或放开的建议">
+      <documentation>结果：快断货的建议收紧，不能买的建议暂停；货回来了，客户照建议收紧或暂停过的，提醒放开。每个链接各判各的，都正常就没有建议
+指标：花在断货和不可购买商品上的广告费</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R26"/>
+        <ug:ruling ref="R20"/>
+      </extensionElements>
+      <ioSpecification id="p2_E4_io">
+        <dataInput id="p2_E4_in" name="可售天数、在售状态"/>
+        <dataOutput id="p2_E4_out" name="预算建议"/>
+        <inputSet id="p2_E4_is"><dataInputRefs>p2_E4_in</dataInputRefs></inputSet>
+        <outputSet id="p2_E4_os"><dataOutputRefs>p2_E4_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <task id="p2_E5" name="给客户备货建议">
+      <documentation>结果：不断货丢排名，也不压货：低于备货线的补到安全线；放量期、市场没缩而自己占比小的多备；市场在缩而占比已高的，还有衰退期的，先别补、清库存；缺竞品销量就只判安全线并说明缺什么
+指标：建议后实际断货和积压的链接数</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R11"/>
+        <ug:ruling ref="R27"/>
+        <ug:ruling ref="R12"/>
+        <ug:ruling ref="R13"/>
+      </extensionElements>
+      <ioSpecification id="p2_E5_io">
+        <dataInput id="p2_E5_in" name="可售天数、阶段"/>
+        <dataOutput id="p2_E5_out" name="备货建议"/>
+        <inputSet id="p2_E5_is"><dataInputRefs>p2_E5_in</dataInputRefs></inputSet>
+        <outputSet id="p2_E5_os"><dataOutputRefs>p2_E5_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </task>
+
+    <task id="p2_E6" name="提醒花费和商品异常">
+      <documentation>结果：客户不用盯着后台也不漏大事：花费暴涨、回报暴跌、链接被拆、类目变了；没有就不发
+指标：提醒里客户认为有用的比例</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:pending reason="依据待定"/>
+      </extensionElements>
+      <ioSpecification id="p2_E6_io">
+        <dataInput id="p2_E6_in" name="当天数据"/>
+        <dataOutput id="p2_E6_out" name="提醒"/>
+        <inputSet id="p2_E6_is"><dataInputRefs>p2_E6_in</dataInputRefs></inputSet>
+        <outputSet id="p2_E6_os"><dataOutputRefs>p2_E6_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </task>
+
+    <endEvent id="p2_end"/>
+
+    <sequenceFlow id="p2_f01" sourceRef="p2_start" targetRef="p2_E1"/>
+    <sequenceFlow id="p2_f02" sourceRef="p2_E1" targetRef="p2_E2"/>
+    <sequenceFlow id="p2_f03" sourceRef="p2_E2" targetRef="p2_E4"/>
+    <sequenceFlow id="p2_f04" sourceRef="p2_E4" targetRef="p2_E5"/>
+    <sequenceFlow id="p2_f05" sourceRef="p2_E5" targetRef="p2_E6"/>
+    <sequenceFlow id="p2_f06" sourceRef="p2_E6" targetRef="p2_end"/>
+  </process>
+</definitions>

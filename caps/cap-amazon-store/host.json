@@ -1,0 +1,39 @@
+{
+  "format": "agent-flow.host/1",
+  "engine": "0.10.0",
+  "install_name": "cap-amazon-store",
+  "short": "amazon-store",
+  "kind": "capability",
+  "version": "0.1.5",
+  "cli": {
+    "bin": "openmax-amazon-store",
+    "entry": "scripts/amazon-store.py",
+    "doctor": ["doctor", "--json"]
+  },
+  "data": {"env": "AMAZONSTORE_DATA_DIR", "exchange": "UG_HUB_DIR"},
+  "verbs": [
+    {"name": "pull", "means": "读店铺后台的一部分，存进本包的数据目录：catalog（商品、标价、库存）、orders（订单和退款）、fees（每件的佣金和配送费估算）、terms（上一整周的搜索词：每个词点击前三的商品和份额；先读过 catalog；--terms 文件里的词也留下）。报表没生成完会让你过一会儿再跑同一条", "writes": false},
+    {"name": "export", "means": "把上次读到的交出一份合约文件到交换目录（或 --out）", "writes": false, "contracts": ["catalog/1", "shop.orders/1", "amazon.fees/1", "amazon.search_terms/1"]},
+    {"name": "doctor", "means": "自检；加 --account 核对连接能读到这个站点（只读）", "writes": false}
+  ],
+  "connections": [
+    {"env": "AMAZONSTORE_CLIENT_ID", "kind": "secret", "means": "备用：亚马逊卖家后台接口（SP-API）应用的 client id。三个密钥都不设就走平台连接器，要设就三个一起设", "required": false},
+    {"env": "AMAZONSTORE_CLIENT_SECRET", "kind": "secret", "means": "备用：同一个应用的 client secret", "required": false},
+    {"env": "AMAZONSTORE_REFRESH_TOKEN", "kind": "secret", "means": "备用：客户授权后得到的 refresh token，只用来读", "required": false},
+    {"env": "AMAZONSTORE_APP", "kind": "connector", "means": "平台上亚马逊卖家后台应用的 slug；不填就用 amazon_spapi。要先在平台「连接」页面建好连接并授权给这个 Agent，只留一条", "required": false},
+    {"env": "AMAZONSTORE_MARKET", "kind": "setting", "means": "要读的站点，两位国家码，如 US、DE、JP；一次一个站点", "required": true}
+  ],
+  "card": {
+      "needs": [
+              "默认走平台连接器：主机上要有 openmax 组件和 node，并在平台「连接」页面把亚马逊卖家后台授权给这个 Agent；也可以改设三个密钥",
+              "读搜索词要先读过商品（pull catalog），卖家还要有亚马逊品牌备案"
+      ],
+      "not": [
+          "不改店铺：商品、价格、库存、订单、广告都不动，只读",
+          "不判断该补货、降价或投多少，只给事实",
+          "一次只读一个站点",
+          "不留买家的城市、邮编、地址等个人信息",
+          "读不到的数不当成 0：缺的行不出，数量写进 warnings"
+      ]
+  }
+}

@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:ug="https://git.coco.xyz/ug/ns/ug/1"
+             id="p5_defs"
+             targetNamespace="https://git.coco.xyz/ug/ns/ug/1">
+
+  <process id="p5" name="竞品与投放方案" isExecutable="true">
+    <documentation>找出真正的对手，查他们靠哪些搜索词拿到订单，对照客户自己的广告，告诉客户哪些词和商品该投、怎么投。每个链接刚接入或刚开始上新时做一次，之后每月一次。
+结果：客户知道在跟谁抢、对手靠哪些词出单、自己漏了哪些，拿到一份照着就能开的投放方案；试错的钱花得有限。
+指标：主：照方案新开的投放里，观察期内出单被证明的比例，按月看。次：方案被客户采纳的比例；每证明一个投放花了多少探索费用，按月看。</documentation>
+    <extensionElements>
+      <ug:status value="approved" by="达太" date="2026-12-24"/>
+    </extensionElements>
+
+    <ioSpecification id="p5_io">
+      <dataInput id="p5_pin1" name="客户确认的事实"/>
+      <dataInput id="p5_pin2" name="链接阶段"/>
+      <dataOutput id="p5_pout1" name="竞品投放方案"/>
+      <dataOutput id="p5_pout2" name="竞品月销量"/>
+      <inputSet id="p5_pis"><dataInputRefs>p5_pin1</dataInputRefs><dataInputRefs>p5_pin2</dataInputRefs></inputSet>
+      <outputSet id="p5_pos"><dataOutputRefs>p5_pout1</dataOutputRefs><dataOutputRefs>p5_pout2</dataOutputRefs></outputSet>
+    </ioSpecification>
+
+    <laneSet id="p5_lanes">
+      <lane id="p5_lane_1" name="能力 amazon-market">
+        <flowNodeRef>p5_D1</flowNodeRef>
+        <flowNodeRef>p5_D4</flowNodeRef>
+      </lane>
+      <lane id="p5_lane_2" name="岗位 amazon-consult">
+        <flowNodeRef>p5_D2</flowNodeRef>
+        <flowNodeRef>p5_D5</flowNodeRef>
+        <flowNodeRef>p5_D6</flowNodeRef>
+        <flowNodeRef>p5_D7</flowNodeRef>
+      </lane>
+      <lane id="p5_lane_3" name="客户">
+        <flowNodeRef>p5_D3</flowNodeRef>
+      </lane>
+    </laneSet>
+
+    <startEvent id="p5_start" name="有链接该看竞品了"><conditionalEventDefinition id="p5_start_def"><condition>有链接该看竞品了</condition></conditionalEventDefinition></startEvent>
+
+    <serviceTask id="p5_D1" name="找候选竞品并附证据">
+      <documentation>结果：每个链接有一张带证据的对手清单：市场上同类的、主关键词首页上的和自己广告里点到过的；自家商品和这些对手的评分、评论数、价格一起读回来；取数由能力 amazon-market 做
+指标：证据只有一条的候选占比</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R34"/>
+        <ug:ruling ref="R41"/>
+        <ug:capability ref="amazon-market" contract="competitor.asins@1"/>
+      </extensionElements>
+      <ioSpecification id="p5_D1_io">
+        <dataInput id="p5_D1_in" name="客户的链接、主关键词、广告里点到过的商品"/>
+        <dataOutput id="p5_D1_out" name="候选竞品、自家和对手的评分与价格"/>
+        <inputSet id="p5_D1_is"><dataInputRefs>p5_D1_in</dataInputRefs></inputSet>
+        <outputSet id="p5_D1_os"><dataOutputRefs>p5_D1_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <task id="p5_D2" name="合并候选并评相关性">
+      <documentation>结果：每个候选写清是什么商品、价格和评分、相关性分数和理由；客户只需复核，不用从零打分
+指标：客户改分的比例</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R41"/>
+      </extensionElements>
+      <ioSpecification id="p5_D2_io">
+        <dataInput id="p5_D2_in" name="候选竞品、自家和对手的评分与价格"/>
+        <dataOutput id="p5_D2_out" name="相关性初评"/>
+        <inputSet id="p5_D2_is"><dataInputRefs>p5_D2_in</dataInputRefs></inputSet>
+        <outputSet id="p5_D2_os"><dataOutputRefs>p5_D2_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </task>
+
+    <userTask id="p5_D3" name="客户确认或改相关性分">
+      <documentation>结果：主要的钱只花在客户认可的对手上；7 天没回就按 Agent 的分往下走，方案里标明没确认，这些对手只建议小钱试
+指标：客户打过分的候选占比</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:fact key="competitor_relevance"/>
+        <ug:ruling ref="R27"/>
+        <ug:ruling ref="R14"/>
+        <ug:ruling ref="R39"/>
+      </extensionElements>
+      <ioSpecification id="p5_D3_io">
+        <dataInput id="p5_D3_in" name="相关性初评"/>
+        <dataOutput id="p5_D3_out" name="确认过的分"/>
+        <inputSet id="p5_D3_is"><dataInputRefs>p5_D3_in</dataInputRefs></inputSet>
+        <outputSet id="p5_D3_os"><dataOutputRefs>p5_D3_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </userTask>
+
+    <serviceTask id="p5_D4" name="查对手在哪些词上出单">
+      <documentation>结果：拿到每个对标对手的出单词，标出客户已经在投的和漏掉的；出单词是第三方估算，由能力 amazon-market 取；搜品牌名的人买了谁的，由能力 amazon-store 取
+指标：机会清单里能按保本价出价的占比</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R27"/>
+        <ug:capability ref="amazon-market" contract="competitor.asins@1"/>
+        <ug:capability ref="amazon-store" contract="amazon.search_terms@1"/>
+      </extensionElements>
+      <ioSpecification id="p5_D4_io">
+        <dataInput id="p5_D4_in" name="高相关竞品"/>
+        <dataOutput id="p5_D4_out" name="出单词、漏掉的机会"/>
+        <inputSet id="p5_D4_is"><dataInputRefs>p5_D4_in</dataInputRefs></inputSet>
+        <outputSet id="p5_D4_os"><dataOutputRefs>p5_D4_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <serviceTask id="p5_D5" name="挡掉明显白花钱的机会">
+      <documentation>结果：明显白花钱的投放开出来之前就挡掉：首页没有对标商品的、认牌很强的品牌词；自家商品的评论数、评分或价格明显不如同页对手的先提出来，没读到的写明没比
+指标：被挡的机会数；放过后零单的比例</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R10"/>
+        <ug:ruling ref="R21"/>
+        <ug:ruling ref="R26"/>
+        <ug:ruling ref="R40"/>
+        <ug:ruling ref="R41"/>
+      </extensionElements>
+      <ioSpecification id="p5_D5_io">
+        <dataInput id="p5_D5_in" name="机会清单、品牌分析、同页对比"/>
+        <dataOutput id="p5_D5_out" name="能投的机会"/>
+        <inputSet id="p5_D5_is"><dataInputRefs>p5_D5_in</dataInputRefs></inputSet>
+        <outputSet id="p5_D5_os"><dataOutputRefs>p5_D5_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <serviceTask id="p5_D6" name="排出该投的词和商品">
+      <documentation>结果：试错的钱集中，结论出得快；每条带出价和放进哪个活动，新词的出价取不亏的最高价和第三方建议价里低的那个，没有合适的活动就写清怎么新建；还没投过广告的新品没有自己的转化率，出价参考第三方建议价并写明是估的；新词和新定投先小钱试，上新期一次只测一个主词
+指标：每个结论花的钱和天数</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R2"/>
+        <ug:ruling ref="R9"/>
+        <ug:ruling ref="R26"/>
+        <ug:ruling ref="R20"/>
+        <ug:ruling ref="R41"/>
+        <ug:ruling ref="R42"/>
+      </extensionElements>
+      <ioSpecification id="p5_D6_io">
+        <dataInput id="p5_D6_in" name="能投的机会、阶段"/>
+        <dataOutput id="p5_D6_out" name="新投放建议"/>
+        <inputSet id="p5_D6_is"><dataInputRefs>p5_D6_in</dataInputRefs></inputSet>
+        <outputSet id="p5_D6_os"><dataOutputRefs>p5_D6_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <task id="p5_D7" name="发竞品和投放方案">
+      <documentation>结果：客户一份就看全：对手是谁、最近的价格和排名、自家和对手并排的评分与评论数、他们靠哪些词出单、哪些已在投、哪些该投、投哪个活动、出价多少、哪些不投和为什么；客户自己去后台开
+指标：方案里的新投放被客户采纳的比例</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:ruling ref="R38"/>
+        <ug:ruling ref="R39"/>
+        <ug:ruling ref="R41"/>
+      </extensionElements>
+      <ioSpecification id="p5_D7_io">
+        <dataInput id="p5_D7_in" name="新投放建议"/>
+        <dataOutput id="p5_D7_out" name="竞品投放方案"/>
+        <inputSet id="p5_D7_is"><dataInputRefs>p5_D7_in</dataInputRefs></inputSet>
+        <outputSet id="p5_D7_os"><dataOutputRefs>p5_D7_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </task>
+
+    <endEvent id="p5_end"/>
+
+    <sequenceFlow id="p5_f01" sourceRef="p5_start" targetRef="p5_D1"/>
+    <sequenceFlow id="p5_f02" sourceRef="p5_D1" targetRef="p5_D2"/>
+    <sequenceFlow id="p5_f03" sourceRef="p5_D2" targetRef="p5_D3"/>
+    <sequenceFlow id="p5_f04" sourceRef="p5_D3" targetRef="p5_D4"/>
+    <sequenceFlow id="p5_f05" sourceRef="p5_D4" targetRef="p5_D5"/>
+    <sequenceFlow id="p5_f06" sourceRef="p5_D5" targetRef="p5_D6"/>
+    <sequenceFlow id="p5_f07" sourceRef="p5_D6" targetRef="p5_D7"/>
+    <sequenceFlow id="p5_f08" sourceRef="p5_D7" targetRef="p5_end"/>
+  </process>
+</definitions>

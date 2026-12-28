@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:ug="https://git.coco.xyz/ug/ns/ug/1"
+             id="p1_defs"
+             targetNamespace="https://git.coco.xyz/ug/ns/ug/1">
+
+  <process id="p1" name="新客户接入" isExecutable="true">
+    <documentation>接上广告和店铺的只读数据，核清每个链接（同一父商品下的一组变体）的赚亏线和打法，开始每天给建议。
+结果：给出第一条建议之前，每个在投的链接都有客户确认过的成本和阶段，月广告上限也已确认；不拿猜的数字给客户出主意。
+指标：主：接入用时，从拿到读权限到第一张建议清单发出的天数，越短越好。次：第一张清单发出那天，广告花费里有几成落在成本已确认的链接上。</documentation>
+    <extensionElements>
+      <ug:status value="approved" by="达太" date="2026-12-23"/>
+    </extensionElements>
+
+    <ioSpecification id="p1_io">
+      <dataOutput id="p1_pout1" name="客户确认的事实"/>
+      <dataOutput id="p1_pout2" name="起点数字"/>
+      <dataOutput id="p1_pout3" name="链接阶段"/>
+      <inputSet id="p1_pis"></inputSet>
+      <outputSet id="p1_pos"><dataOutputRefs>p1_pout1</dataOutputRefs><dataOutputRefs>p1_pout2</dataOutputRefs><dataOutputRefs>p1_pout3</dataOutputRefs></outputSet>
+    </ioSpecification>
+
+    <laneSet id="p1_lanes">
+      <lane id="p1_lane_1" name="客户">
+        <flowNodeRef>p1_A1</flowNodeRef>
+        <flowNodeRef>p1_A3</flowNodeRef>
+        <flowNodeRef>p1_A6</flowNodeRef>
+      </lane>
+      <lane id="p1_lane_2" name="能力 amazon-api">
+        <flowNodeRef>p1_A2</flowNodeRef>
+      </lane>
+      <lane id="p1_lane_3" name="岗位 amazon-consult">
+        <flowNodeRef>p1_A4</flowNodeRef>
+        <flowNodeRef>p1_A5</flowNodeRef>
+        <flowNodeRef>p1_A7</flowNodeRef>
+      </lane>
+    </laneSet>
+
+    <startEvent id="p1_start" name="客户要开始用，给出授权"><messageEventDefinition id="p1_start_def"/></startEvent>
+
+    <userTask id="p1_A1" name="客户授权广告和店铺的读取">
+      <documentation>结果：店铺在平台连接页点授权；广告在平台有了连接器之前由客户在主机连接页填凭据。只要读取，不要写入
+指标：授权到能读出数据的天数</documentation>
+      <extensionElements>
+        <ug:node ref="account.connected"/>
+        <ug:pending reason="依据待定"/>
+      </extensionElements>
+      <ioSpecification id="p1_A1_io">
+        <dataInput id="p1_A1_in" name="客户账户"/>
+        <dataOutput id="p1_A1_out" name="两处读权限"/>
+        <inputSet id="p1_A1_is"><dataInputRefs>p1_A1_in</dataInputRefs></inputSet>
+        <outputSet id="p1_A1_os"><dataOutputRefs>p1_A1_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </userTask>
+
+    <serviceTask id="p1_A2" name="拉广告、店铺、费用和库存历史">
+      <documentation>结果：手上有一份能算保本线的真实历史；广告账户的数据由能力 amazon-api 取，店铺后台的由能力 amazon-store 取
+指标：拉到的天数和链接覆盖是否齐，缺哪几天写明</documentation>
+      <extensionElements>
+        <ug:node ref="account.connected"/>
+        <ug:pending reason="依据待定"/>
+        <ug:capability ref="amazon-api" contract="amazon.ads@1"/>
+        <ug:capability ref="amazon-store" contract="amazon.fees@1"/>
+        <ug:capability ref="amazon-store" contract="catalog@1"/>
+        <ug:capability ref="amazon-store" contract="shop.orders@1"/>
+      </extensionElements>
+      <ioSpecification id="p1_A2_io">
+        <dataInput id="p1_A2_in" name="两处读权限"/>
+        <dataOutput id="p1_A2_out" name="广告与店铺历史"/>
+        <inputSet id="p1_A2_is"><dataInputRefs>p1_A2_in</dataInputRefs></inputSet>
+        <outputSet id="p1_A2_os"><dataOutputRefs>p1_A2_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <userTask id="p1_A3" name="客户确认成本、上限和备货周期">
+      <documentation>结果：花钱的依据是客户亲口确认的数，不是估算
+指标：确认过成本的链接占广告花费的比例</documentation>
+      <extensionElements>
+        <ug:node ref="account.confirming"/>
+        <ug:ruling ref="R33"/>
+        <ug:ruling ref="R36"/>
+        <ug:fact key="ad_markets"/>
+        <ug:fact key="unit_costs"/>
+        <ug:fact key="monthly_cap"/>
+        <ug:fact key="restock_lead_time"/>
+        <ug:fact key="safety_stock"/>
+        <ug:fact key="promo_days"/>
+      </extensionElements>
+      <ioSpecification id="p1_A3_io">
+        <dataInput id="p1_A3_in" name="向客户的一次问清"/>
+        <dataOutput id="p1_A3_out" name="确认过的经营事实"/>
+        <inputSet id="p1_A3_is"><dataInputRefs>p1_A3_in</dataInputRefs></inputSet>
+        <outputSet id="p1_A3_os"><dataOutputRefs>p1_A3_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </userTask>
+
+    <serviceTask id="p1_A4" name="算每个链接的保本线">
+      <documentation>结果：每个链接知道广告花到多少还不亏，并留下起点数字
+指标：算得出保本线的链接占比；用了估算值的单独标出</documentation>
+      <extensionElements>
+        <ug:node ref="account.confirming"/>
+        <ug:ruling ref="R26"/>
+      </extensionElements>
+      <ioSpecification id="p1_A4_io">
+        <dataInput id="p1_A4_in" name="历史与确认过的事实"/>
+        <dataOutput id="p1_A4_out" name="每个链接的保本线和起点数字"/>
+        <inputSet id="p1_A4_is"><dataInputRefs>p1_A4_in</dataInputRefs></inputSet>
+        <outputSet id="p1_A4_os"><dataOutputRefs>p1_A4_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </serviceTask>
+
+    <task id="p1_A5" name="提议归并、阶段和不要动名单">
+      <documentation>结果：客户没确认过的打法，按账户现状提议；客户确认过的原样用，和现在的数据对不上时只写提醒，不替客户改
+指标：客户不改就确认的比例</documentation>
+      <extensionElements>
+        <ug:node ref="account.confirming"/>
+        <ug:ruling ref="R20"/>
+        <ug:ruling ref="R43"/>
+      </extensionElements>
+      <ioSpecification id="p1_A5_io">
+        <dataInput id="p1_A5_in" name="起点数字和账户结构"/>
+        <dataOutput id="p1_A5_out" name="待确认的一页"/>
+        <inputSet id="p1_A5_is"><dataInputRefs>p1_A5_in</dataInputRefs></inputSet>
+        <outputSet id="p1_A5_os"><dataOutputRefs>p1_A5_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </task>
+
+    <userTask id="p1_A6" name="客户确认还没确认过的打法">
+      <documentation>结果：之后的判断按客户认可的打法做；不要动的活动不出建议。第一次开通时只请客户看没确认过的几项，确认过的列在后面，不用回；客户自己要重看时给整页
+指标：确认完成用时；确认过的事又问一遍的次数（应为 0）</documentation>
+      <extensionElements>
+        <ug:node ref="account.confirming"/>
+        <ug:ruling ref="R20"/>
+        <ug:ruling ref="R43"/>
+        <ug:fact key="link_grouping"/>
+        <ug:fact key="link_cluster"/>
+        <ug:fact key="link_stage"/>
+        <ug:fact key="main_keywords"/>
+        <ug:fact key="performance_campaign"/>
+        <ug:fact key="hands_off_campaigns"/>
+        <ug:fact key="own_brands"/>
+      </extensionElements>
+      <ioSpecification id="p1_A6_io">
+        <dataInput id="p1_A6_in" name="待确认的一页"/>
+        <dataOutput id="p1_A6_out" name="确认过的打法"/>
+        <inputSet id="p1_A6_is"><dataInputRefs>p1_A6_in</dataInputRefs></inputSet>
+        <outputSet id="p1_A6_os"><dataOutputRefs>p1_A6_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </userTask>
+
+    <task id="p1_A7" name="发账户现状和起点数字">
+      <documentation>结果：客户知道从哪里开始、以后拿什么比
+指标：接入用时</documentation>
+      <extensionElements>
+        <ug:node ref="account.managed"/>
+        <ug:pending reason="依据待定"/>
+      </extensionElements>
+      <ioSpecification id="p1_A7_io">
+        <dataInput id="p1_A7_in" name="确认过的打法和起点数字"/>
+        <dataOutput id="p1_A7_out" name="现状说明"/>
+        <inputSet id="p1_A7_is"><dataInputRefs>p1_A7_in</dataInputRefs></inputSet>
+        <outputSet id="p1_A7_os"><dataOutputRefs>p1_A7_out</dataOutputRefs></outputSet>
+      </ioSpecification>
+    </task>
+
+    <endEvent id="p1_end"/>
+
+    <sequenceFlow id="p1_f01" sourceRef="p1_start" targetRef="p1_A1"/>
+    <sequenceFlow id="p1_f02" sourceRef="p1_A1" targetRef="p1_A2"/>
+    <sequenceFlow id="p1_f03" sourceRef="p1_A2" targetRef="p1_A3"/>
+    <sequenceFlow id="p1_f04" sourceRef="p1_A3" targetRef="p1_A4"/>
+    <sequenceFlow id="p1_f05" sourceRef="p1_A4" targetRef="p1_A5"/>
+    <sequenceFlow id="p1_f06" sourceRef="p1_A5" targetRef="p1_A6"/>
+    <sequenceFlow id="p1_f07" sourceRef="p1_A6" targetRef="p1_A7"/>
+    <sequenceFlow id="p1_f08" sourceRef="p1_A7" targetRef="p1_end"/>
+  </process>
+</definitions>

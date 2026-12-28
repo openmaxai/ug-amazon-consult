@@ -1,0 +1,35 @@
+# 流程 5 的每一步由什么做（协议 12.11）。code：本仓的接线入口（模块.函数，别的流程的写全路径）；core：它调的 mcp-server amazon 模块的工具。
+# 业务参数（阈值）是核心模块的岗位参数：每支工具用到哪几个写在它的声明里；本岗位要改的值登记在服务上，不在包里。
+process: processes/5-competitors.bpmn
+steps:
+  p5_D1:
+    kind: code
+    code: [handlers.ripe, handlers.left, handlers.clicked]
+    why: "扫描归能力 amazon-market（合约 competitor.asins/1）；这里挑轮到哪些链接，每月调用次数不超过装它的人给的数；自家商品和广告里点到过的对手一起读评分和价格"
+  p5_D2:
+    kind: code
+    code: [handlers.competitors]
+    why: "同款的几个规格并成一个候选；Agent 看证据打相关性分、写理由"
+  p5_D3:
+    kind: code
+    code: [handlers.said_scores]
+    why: "客户的原话就是分：同意按表上的，只改的写编号和分；7 天没回按 Agent 的分走，不记成客户的事实"
+  p5_D4:
+    kind: code
+    code: [expand.benchmarks, expand.launch_terms, handlers.searched, handlers.segment]
+    core: [amazon_select_benchmarks, amazon_select_launch_terms, amazon_judge_new_targets]
+    why: "挑哪几家对标竞品去反查；反查本身归能力 amazon-market。不投的竞品品牌词在这里先拿掉；顺手记下每个链接在市场里的份额"
+  p5_D5:
+    kind: code
+    code: [expand.gate, handlers.behind]
+    core: [amazon_judge_new_targets]
+    why: "认牌的品牌词不投，占比说不准的先不投、商品页照常；评论数、评分、价格和同页对手比，明显不如的只提出来，不挡"
+  p5_D6:
+    kind: code
+    code: [handlers.home, handlers.first_bid, expand.focus_keyword, expand.new_targets]
+    core: [amazon_pick_focus_keyword, amazon_plan_new_targets]
+    why: "用当天的账户算出价；上新一次只测一个主词；新品没有自己的点击时用第三方建议价，标明是估的；没有合适广告组的按新建算；不要动的活动不放"
+  p5_D7:
+    kind: code
+    code: [advice.offer, advice.number_lines]
+    why: "方案的每一条有编号，客户自己去后台开；开没开由流程 3 认"
